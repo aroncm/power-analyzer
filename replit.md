@@ -14,7 +14,7 @@ Preferred communication style: Simple, everyday language.
 - **Framework**: Streamlit web framework for Python
 - **Visualization**: Plotly Express and Plotly Graph Objects for interactive charts
 - **Layout**: Wide layout configuration optimized for data visualization
-- **Multi-page**: Main analysis page + Database Dashboard + S&P 500 Correlation + Weight Optimization + Advanced ML Optimization + Historical Performance Analysis pages
+- **Multi-page**: Main analysis page + Database Dashboard + S&P 500 Correlation + Weight Optimization + Advanced ML Optimization + Historical Performance Analysis + Portfolio Optimization pages
 - **Caching**: Streamlit's built-in caching mechanisms for performance optimization
 
 ### Backend Architecture
@@ -104,6 +104,17 @@ Preferred communication style: Simple, everyday language.
   - Advanced ML optimization stock selection validation across multiple timeframes
   - Adaptive analysis that works with available data (handles cases with <10 years of data)
 - **Implementation Date**: July 12, 2025 (Enhanced with multi-period analysis)
+
+### Portfolio Optimization System (`portfolio_optimizer.py`)
+- **Purpose**: Create optimal 10-stock portfolios from top Power Score stocks and compare to Hamilton Strategy Capital
+- **Features**:
+  - Composite scoring optimization: 40% Power Score, 30% risk-adjusted returns, 20% total returns, 10% drawdown protection
+  - Strategic allocation constraints: max 25% single position, 60% sector limit, 5% minimum allocation
+  - 5-year performance comparison vs Hamilton Strategy Capital and S&P 500 benchmark
+  - Comprehensive portfolio visualizations: performance comparison, allocation charts, risk-return profiles
+  - Real Hamilton Strategy Capital holdings comparison with normalized allocations
+  - Advanced portfolio analytics: Sharpe ratios, volatility, maximum drawdowns
+- **Implementation Date**: July 12, 2025
 
 ## Data Flow
 
