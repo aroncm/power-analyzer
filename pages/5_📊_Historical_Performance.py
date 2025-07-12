@@ -143,11 +143,16 @@ if run_analysis:
                 
                 # Create column config dynamically based on available columns
                 column_config = {
-                    "Ticker": st.column_config.TextColumn("Stock", width="small"),
-                    "Volatility": st.column_config.NumberColumn("Volatility (%)", format="%.1f"),
-                    "Sharpe_Ratio": st.column_config.NumberColumn("Sharpe Ratio", format="%.2f"),
-                    "Max_Drawdown": st.column_config.NumberColumn("Max Drawdown (%)", format="%.1f")
+                    "Ticker": st.column_config.TextColumn("Stock", width="small")
                 }
+                
+                # Add basic metric columns if they exist
+                if "Volatility" in visualizations['top_performers_table'].columns:
+                    column_config["Volatility"] = st.column_config.NumberColumn("Volatility (%)", format="%.1f")
+                if "Sharpe_Ratio" in visualizations['top_performers_table'].columns:
+                    column_config["Sharpe_Ratio"] = st.column_config.NumberColumn("Sharpe Ratio", format="%.2f")
+                if "Max_Drawdown" in visualizations['top_performers_table'].columns:
+                    column_config["Max_Drawdown"] = st.column_config.NumberColumn("Max Drawdown (%)", format="%.1f")
                 
                 # Add period-specific columns
                 for period in ['3Y', '5Y', '10Y']:

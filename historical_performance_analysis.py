@@ -220,8 +220,18 @@ class HistoricalPerformanceAnalyzer:
             opacity=0.8
         ))
         
-        # Add top 20 performing stocks
-        top_20_tickers = performance_df.nlargest(20, 'Total_Return_10Y')['Ticker'].tolist()
+        # Add top 20 performing stocks (use best available return column)
+        best_return_col = None
+        for period in ['Total_Return_10Y', 'Total_Return_5Y', 'Total_Return_3Y']:
+            if period in performance_df.columns:
+                best_return_col = period
+                break
+        
+        if best_return_col:
+            top_20_tickers = performance_df.nlargest(20, best_return_col)['Ticker'].tolist()
+        else:
+            # Fallback to first 20 tickers if no return columns
+            top_20_tickers = performance_df['Ticker'].head(20).tolist()
         colors = px.colors.qualitative.Set3
         
         for i, ticker in enumerate(top_20_tickers[:20]):
@@ -248,19 +258,25 @@ class HistoricalPerformanceAnalyzer:
         visualizations['cumulative_performance'] = fig1
         
         # 2. Multi-Period Performance Comparison
-        if all(col in performance_df.columns for col in ['Total_Return_3Y', 'Total_Return_5Y', 'Total_Return_10Y']):
+        available_periods = []
+        for period in ['Total_Return_3Y', 'Total_Return_5Y', 'Total_Return_10Y']:
+            if period in performance_df.columns:
+                available_periods.append(period)
+        
+        if len(available_periods) >= 2:  # Need at least 2 periods for comparison
             # Create multi-period comparison chart
             fig2 = go.Figure()
             
-            # Get top 15 stocks for readability
-            top_15_tickers = performance_df.nlargest(15, 'Total_Return_10Y')['Ticker'].tolist()
+            # Get top 15 stocks for readability (use first available period for sorting)
+            sort_column = available_periods[0]  # Use first available period
+            top_15_tickers = performance_df.nlargest(15, sort_column)['Ticker'].tolist()
             
-            periods = ['3Y', '5Y', '10Y']
-            period_labels = ['3-Year', '5-Year', '10-Year']
+            period_mapping = {'Total_Return_3Y': '3-Year', 'Total_Return_5Y': '5-Year', 'Total_Return_10Y': '10-Year'}
+            period_labels = [period_mapping[col] for col in available_periods]
             
             for i, ticker in enumerate(top_15_tickers):
                 stock_data = performance_df[performance_df['Ticker'] == ticker].iloc[0]
-                returns = [stock_data.get(f'Total_Return_{period}', 0) for period in periods]
+                returns = [stock_data.get(col, 0) for col in available_periods]
                 
                 fig2.add_trace(go.Scatter(
                     x=period_labels,
@@ -273,8 +289,9 @@ class HistoricalPerformanceAnalyzer:
             
             # Add S&P 500 benchmark lines
             sp500_returns = []
-            for period in periods:
-                period_days = {'3Y': 3*252, '5Y': 5*252, '10Y': 10*252}[period]
+            period_days_map = {'Total_Return_3Y': 3*252, 'Total_Return_5Y': 5*252, 'Total_Return_10Y': 10*252}
+            for period_col in available_periods:
+                period_days = period_days_map[period_col]
                 if len(sp500_data) >= period_days:
                     period_sp500 = sp500_data.iloc[-period_days:]
                     sp500_ret = ((period_sp500['Close'].iloc[-1] - period_sp500['Close'].iloc[0]) / period_sp500['Close'].iloc[0]) * 100
@@ -389,6 +406,13 @@ class HistoricalPerformanceAnalyzer:
             
             top_performers = performance_df.nlargest(20, return_col)[table_columns].round(2)
             visualizations['top_performers_table'] = top_performers
+        else:
+            # Fallback if no return columns exist - include basic columns
+            basic_columns = ['Ticker']
+            for col in ['Volatility', 'Sharpe_Ratio', 'Max_Drawdown']:
+                if col in performance_df.columns:
+                    basic_columns.append(col)
+            visualizations['top_performers_table'] = performance_df[basic_columns].head(20).round(2)
         
         # 6. Performance Summary Statistics (adaptive to available data)
         summary_stats = {'Total Stocks Analyzed': len(performance_df)}
