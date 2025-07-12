@@ -175,12 +175,22 @@ class PowerPortfolioOptimizer:
             return None
         
         # Calculate composite score (Power Score + Risk-Adjusted Return)
-        df['risk_adjusted_return'] = df['annual_return'] / (df['volatility'] / 100)
+        df['risk_adjusted_return'] = np.where(df['volatility'] > 0, df['annual_return'] / (df['volatility'] / 100), 0)
+        
+        # Handle potential division by zero and inf values
+        df['risk_adjusted_return'] = df['risk_adjusted_return'].replace([np.inf, -np.inf], 0)
+        
+        # Normalize components for composite score
+        power_norm = df['power_score'] / df['power_score'].max() if df['power_score'].max() > 0 else 0
+        risk_adj_norm = df['risk_adjusted_return'] / df['risk_adjusted_return'].max() if df['risk_adjusted_return'].max() > 0 else 0
+        return_norm = df['total_return_5y'] / df['total_return_5y'].max() if df['total_return_5y'].max() > 0 else 0
+        drawdown_norm = 1 - abs(df['max_drawdown']) / abs(df['max_drawdown']).max() if abs(df['max_drawdown']).max() > 0 else 0
+        
         df['composite_score'] = (
-            0.4 * (df['power_score'] / df['power_score'].max()) +  # 40% Power Score
-            0.3 * (df['risk_adjusted_return'] / df['risk_adjusted_return'].max()) +  # 30% Risk-adj return
-            0.2 * (df['total_return_5y'] / df['total_return_5y'].max()) +  # 20% Total return
-            0.1 * (1 - abs(df['max_drawdown']) / abs(df['max_drawdown']).max())  # 10% Drawdown protection
+            0.4 * power_norm +      # 40% Power Score
+            0.3 * risk_adj_norm +   # 30% Risk-adj return
+            0.2 * return_norm +     # 20% Total return
+            0.1 * drawdown_norm     # 10% Drawdown protection
         )
         
         # Select top 10 stocks
@@ -191,7 +201,7 @@ class PowerPortfolioOptimizer:
         
         # Create portfolio dictionary
         optimal_portfolio = {}
-        for i, row in top_10.iterrows():
+        for i, (idx, row) in enumerate(top_10.iterrows()):
             optimal_portfolio[row['ticker']] = allocations[i]
         
         return {
@@ -208,6 +218,10 @@ class PowerPortfolioOptimizer:
     def _calculate_strategic_allocations(self, top_10_df):
         """Calculate strategic allocations for top 10 stocks"""
         
+        # Ensure we have exactly 10 stocks
+        if len(top_10_df) != 10:
+            print(f"Warning: Expected 10 stocks, got {len(top_10_df)}. Using available stocks.")
+        
         # Base allocation using composite score
         scores = top_10_df['composite_score'].values
         base_weights = scores / scores.sum()
@@ -223,8 +237,8 @@ class PowerPortfolioOptimizer:
         adjusted_weights = adjusted_weights / adjusted_weights.sum()
         
         # Apply sector diversification (limit tech exposure)
-        tech_mask = top_10_df['sector'] == 'Technology'
-        tech_total = adjusted_weights[tech_mask].sum()
+        tech_mask = top_10_df['sector'].str.contains('Technology', na=False)
+        tech_total = adjusted_weights[tech_mask].sum() if tech_mask.any() else 0
         
         if tech_total > 0.6:  # Limit tech to 60%
             scale_factor = 0.6 / tech_total
@@ -234,7 +248,9 @@ class PowerPortfolioOptimizer:
             non_tech_mask = ~tech_mask
             if non_tech_mask.any():
                 remaining = 1.0 - adjusted_weights.sum()
-                adjusted_weights[non_tech_mask] += remaining * (adjusted_weights[non_tech_mask] / adjusted_weights[non_tech_mask].sum())
+                non_tech_sum = adjusted_weights[non_tech_mask].sum()
+                if non_tech_sum > 0:
+                    adjusted_weights[non_tech_mask] += remaining * (adjusted_weights[non_tech_mask] / non_tech_sum)
         
         # Final normalization
         adjusted_weights = adjusted_weights / adjusted_weights.sum()
