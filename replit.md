@@ -1,0 +1,89 @@
+# Power-Score Analyzer
+
+## Overview
+
+Power-Score Analyzer is a Streamlit-based web application that analyzes stocks using Hamilton's 7 Powers Framework. The application fetches financial data from Yahoo Finance and calculates comprehensive power scores across seven strategic dimensions: Scale Economies, Network Economies, Counter-positioning, Switching Costs, Branding, Cornered Resource, and Process Power.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: Streamlit web framework for Python
+- **Visualization**: Plotly Express and Plotly Graph Objects for interactive charts
+- **Layout**: Wide layout configuration optimized for data visualization
+- **Caching**: Streamlit's built-in caching mechanisms for performance optimization
+
+### Backend Architecture
+- **Core Engine**: Python-based calculation engine (`PowerScoreCalculator` class)
+- **Data Processing**: Pandas and NumPy for financial data manipulation
+- **API Integration**: yfinance library for real-time stock data fetching
+- **Modular Design**: Separation of concerns with dedicated power score calculation module
+
+## Key Components
+
+### PowerScoreCalculator (`power_score.py`)
+- **Purpose**: Core business logic for calculating Hamilton's 7 Powers Framework scores
+- **Methodology**: Weighted scoring system across seven strategic dimensions
+- **Weights Distribution**:
+  - Network Economies: 20%
+  - Process Power: 20%
+  - Scale Economies: 15%
+  - Switching Costs: 15%
+  - Counter-positioning: 10%
+  - Branding: 10%
+  - Cornered Resource: 10%
+
+### Main Application (`app.py`)
+- **Purpose**: Streamlit interface and orchestration layer
+- **Features**: 
+  - Stock data fetching with error handling
+  - Interactive visualizations
+  - Performance caching (1-hour TTL)
+  - Multi-ticker analysis capability
+
+## Data Flow
+
+1. **User Input**: Stock tickers entered through Streamlit interface
+2. **Data Fetching**: yfinance API retrieves 3 years of historical data and company fundamentals
+3. **Score Calculation**: PowerScoreCalculator processes financial metrics through 7 Powers framework
+4. **Visualization**: Plotly generates interactive charts and dashboards
+5. **Caching**: Results cached for 1 hour to improve performance
+
+## External Dependencies
+
+### Core Libraries
+- **streamlit**: Web application framework
+- **pandas**: Data manipulation and analysis
+- **numpy**: Numerical computing
+- **plotly**: Interactive visualization library
+- **yfinance**: Yahoo Finance API wrapper
+
+### Data Sources
+- **Yahoo Finance**: Primary source for stock prices, financial statements, and company information
+- **Real-time Data**: Market data updated with API calls (cached for performance)
+
+## Deployment Strategy
+
+### Local Development
+- **Environment**: Python virtual environment recommended
+- **Dependencies**: Requirements managed through standard Python package management
+- **Configuration**: Streamlit configuration for wide layout and custom page settings
+
+### Production Considerations
+- **Caching**: Implemented at multiple levels (resource and data caching)
+- **Error Handling**: Graceful handling of failed ticker lookups
+- **Performance**: Data fetching optimized with TTL-based caching
+- **Scalability**: Modular architecture allows for easy extension of power calculation methods
+
+### Key Architectural Decisions
+
+**Framework Choice**: Streamlit was chosen for rapid prototyping and ease of deployment, providing built-in web UI capabilities without frontend complexity.
+
+**Data Source**: Yahoo Finance selected for comprehensive financial data availability and reliable free API access.
+
+**Calculation Engine**: Separate PowerScoreCalculator class ensures business logic isolation and testability.
+
+**Caching Strategy**: Multi-level caching (resource and data) balances performance with data freshness for financial analysis use case.
