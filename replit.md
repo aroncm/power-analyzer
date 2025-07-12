@@ -14,13 +14,24 @@ Preferred communication style: Simple, everyday language.
 - **Framework**: Streamlit web framework for Python
 - **Visualization**: Plotly Express and Plotly Graph Objects for interactive charts
 - **Layout**: Wide layout configuration optimized for data visualization
+- **Multi-page**: Main analysis page + Database Dashboard page
 - **Caching**: Streamlit's built-in caching mechanisms for performance optimization
 
 ### Backend Architecture
 - **Core Engine**: Python-based calculation engine (`PowerScoreCalculator` class)
 - **Data Processing**: Pandas and NumPy for financial data manipulation
 - **API Integration**: yfinance library for real-time stock data fetching
-- **Modular Design**: Separation of concerns with dedicated power score calculation module
+- **Database Layer**: PostgreSQL with SQLAlchemy ORM for data persistence
+- **Modular Design**: Separation of concerns with dedicated modules for calculations and database operations
+
+### Database Architecture
+- **Database**: PostgreSQL with automatic table creation
+- **ORM**: SQLAlchemy for database operations and schema management
+- **Tables**:
+  - `power_score_analyses`: Stores complete analysis results with timestamps
+  - `user_queries`: Tracks user requests and success rates
+  - `stock_data_cache`: Caches stock information to reduce API calls
+- **Features**: Historical trending, analytics dashboard, query logging
 
 ## Key Components
 
@@ -60,10 +71,14 @@ Preferred communication style: Simple, everyday language.
 - **numpy**: Numerical computing
 - **plotly**: Interactive visualization library
 - **yfinance**: Yahoo Finance API wrapper
+- **sqlalchemy**: Database ORM and connection management
+- **psycopg2-binary**: PostgreSQL database adapter
+- **alembic**: Database migration management
 
 ### Data Sources
 - **Yahoo Finance**: Primary source for stock prices, financial statements, and company information
-- **Real-time Data**: Market data updated with API calls (cached for performance)
+- **PostgreSQL Database**: Persistent storage for analysis results, user queries, and cached data
+- **Real-time Data**: Market data updated with API calls (cached for performance and in database)
 
 ## Deployment Strategy
 

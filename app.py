@@ -7,7 +7,14 @@ from power_score import PowerScoreCalculator
 import yfinance as yf
 from datetime import datetime, timedelta
 import warnings
+from database import db_manager
 warnings.filterwarnings('ignore')
+
+# Initialize database on app start
+try:
+    db_manager.create_tables()
+except Exception as e:
+    st.error(f"Database initialization failed: {e}")
 
 # Page configuration
 st.set_page_config(
@@ -132,6 +139,44 @@ ticker_input = st.sidebar.text_input(
 
 analyze_button = st.sidebar.button("🔍 Analyze", type="primary")
 
+# Database Statistics Section
+st.sidebar.markdown("---")
+st.sidebar.subheader("📊 Database Stats")
+
+try:
+    stats = db_manager.get_analysis_stats()
+    st.sidebar.metric("Total Analyses", stats['total_analyses'])
+    st.sidebar.metric("Unique Stocks", stats['unique_tickers'])
+    if stats['avg_power_score'] > 0:
+        st.sidebar.metric("Avg Power Score", f"{stats['avg_power_score']:.1f}")
+    st.sidebar.metric("Recent Queries (7d)", stats['recent_queries'])
+except Exception:
+    st.sidebar.write("Database stats unavailable")
+
+# Historical Analysis Section
+st.sidebar.markdown("---")
+st.sidebar.subheader("📈 Historical Analysis")
+historical_ticker = st.sidebar.text_input(
+    "View history for ticker:",
+    placeholder="e.g., AAPL",
+    help="Enter a ticker to view historical power scores"
+)
+
+if historical_ticker:
+    try:
+        historical_data = db_manager.get_historical_analysis(historical_ticker.upper(), days=90)
+        if historical_data:
+            st.sidebar.write(f"Found {len(historical_data)} analyses for {historical_ticker.upper()}")
+            
+            # Show most recent analysis
+            latest = historical_data[0]
+            st.sidebar.write(f"**Latest Score:** {latest.power_score:.1f}")
+            st.sidebar.write(f"**Date:** {latest.analysis_date.strftime('%Y-%m-%d')}")
+        else:
+            st.sidebar.write(f"No historical data for {historical_ticker.upper()}")
+    except Exception:
+        st.sidebar.write("Historical data unavailable")
+
 # Main content
 st.title("📈 Power-Score Analyzer")
 st.markdown("*Hamilton's 7 Powers Framework Analysis for Stock Performance*")
@@ -177,8 +222,31 @@ if analyze_button and ticker_input:
         three_year_returns = get_3year_total_return(stock_data)
         results_df['3Y_Total_Return'] = results_df['Ticker'].map(three_year_returns)
         
+        # Add additional data for database
+        for ticker, data in stock_data.items():
+            ticker_mask = results_df['Ticker'] == ticker
+            if ticker_mask.any():
+                info = data['info']
+                results_df.loc[ticker_mask, 'Sector'] = info.get('sector', '')
+                results_df.loc[ticker_mask, 'Industry'] = info.get('industry', '')
+                results_df.loc[ticker_mask, 'Market_Cap'] = info.get('marketCap', 0)
+        
         # Add power score buckets
         results_df['Power_Bucket'] = results_df['Power_Score'].apply(get_power_score_bucket)
+        
+        # Save results to database
+        try:
+            db_manager.save_analysis_results(results_df)
+            db_manager.log_user_query(tickers, list(stock_data.keys()), failed_tickers)
+        except Exception as e:
+            st.warning(f"⚠️ Failed to save results to database: {e}")
+
+        # Cache stock data for future use
+        for ticker, data in stock_data.items():
+            try:
+                db_manager.cache_stock_data(ticker, data['info'])
+            except Exception:
+                pass  # Cache failure shouldn't break the app
         
         # Summary metrics
         st.markdown("## 📊 Summary Metrics")
@@ -302,6 +370,48 @@ if analyze_button and ticker_input:
             fig.update_traces(marker=dict(size=10))
             
             st.plotly_chart(fig, use_container_width=True)
+        
+        # Historical Trends Section (if historical data exists)
+        if len(results_df) == 1:  # Single ticker analysis
+            ticker = results_df['Ticker'].iloc[0]
+            try:
+                historical_data = db_manager.get_historical_analysis(ticker, days=180)
+                if len(historical_data) > 1:
+                    st.markdown("## 📊 Historical Power Score Trend")
+                    
+                    # Create historical trend chart
+                    hist_df = pd.DataFrame([
+                        {
+                            'Date': h.analysis_date,
+                            'Power_Score': h.power_score,
+                            'Bucket': get_power_score_bucket(h.power_score)
+                        }
+                        for h in reversed(historical_data)  # Oldest first
+                    ])
+                    
+                    fig = px.line(
+                        hist_df,
+                        x='Date',
+                        y='Power_Score',
+                        title=f"{ticker} Power Score History",
+                        color_discrete_sequence=['#1f77b4']
+                    )
+                    
+                    # Add bucket zones
+                    fig.add_hline(y=70, line_dash="dash", line_color="green", 
+                                 annotation_text="High Power Threshold")
+                    fig.add_hline(y=40, line_dash="dash", line_color="orange",
+                                 annotation_text="Medium Power Threshold")
+                    
+                    fig.update_layout(
+                        yaxis_title="Power Score",
+                        xaxis_title="Analysis Date",
+                        height=300
+                    )
+                    
+                    st.plotly_chart(fig, use_container_width=True)
+            except Exception:
+                pass  # Don't break app if historical data fails
 
 else:
     # Default state
