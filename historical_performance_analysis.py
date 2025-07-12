@@ -66,12 +66,12 @@ class HistoricalPerformanceAnalyzer:
         return [{'ticker': ticker, 'power_score': 85, 'sector': 'Technology', 'market_cap': 1000000000000} 
                 for ticker in fallback_stocks[:limit]]
     
-    def fetch_historical_data(self, tickers, years=10):
-        """Fetch historical data for given tickers"""
+    def fetch_historical_data(self, tickers, max_years=10):
+        """Fetch historical data for given tickers (gets max years for multiple period analysis)"""
         end_date = datetime.now()
-        start_date = end_date - timedelta(days=years*365)
+        start_date = end_date - timedelta(days=max_years*365)
         
-        print(f"Fetching {years}-year historical data for {len(tickers)} stocks...")
+        print(f"Fetching {max_years}-year historical data for {len(tickers)} stocks...")
         
         historical_data = {}
         failed_tickers = []
@@ -82,7 +82,7 @@ class HistoricalPerformanceAnalyzer:
                 stock = yf.Ticker(ticker)
                 hist = stock.history(start=start_date, end=end_date)
                 
-                if not hist.empty and len(hist) > 100:  # Need sufficient data
+                if not hist.empty and len(hist) > 250:  # Need at least 1 year of data
                     historical_data[ticker] = hist
                 else:
                     failed_tickers.append(ticker)
@@ -96,10 +96,10 @@ class HistoricalPerformanceAnalyzer:
         
         return historical_data
     
-    def fetch_sp500_data(self, years=10):
+    def fetch_sp500_data(self, max_years=10):
         """Fetch S&P 500 historical data"""
         end_date = datetime.now()
-        start_date = end_date - timedelta(days=years*365)
+        start_date = end_date - timedelta(days=max_years*365)
         
         print("Fetching S&P 500 benchmark data...")
         try:
@@ -110,7 +110,7 @@ class HistoricalPerformanceAnalyzer:
             return pd.DataFrame()
     
     def calculate_performance_metrics(self, historical_data, sp500_data):
-        """Calculate comprehensive performance metrics"""
+        """Calculate comprehensive performance metrics for multiple time periods"""
         if sp500_data.empty:
             print("No S&P 500 data available")
             return None
@@ -118,6 +118,13 @@ class HistoricalPerformanceAnalyzer:
         # Calculate S&P 500 returns
         sp500_data['Daily_Return'] = sp500_data['Close'].pct_change()
         sp500_data['Cumulative_Return'] = (1 + sp500_data['Daily_Return']).cumprod()
+        
+        # Define time periods (in trading days)
+        periods = {
+            '3Y': 3 * 252,
+            '5Y': 5 * 252,
+            '10Y': 10 * 252
+        }
         
         # Calculate metrics for each stock
         performance_metrics = []
@@ -128,18 +135,40 @@ class HistoricalPerformanceAnalyzer:
                 data['Daily_Return'] = data['Close'].pct_change()
                 data['Cumulative_Return'] = (1 + data['Daily_Return']).cumprod()
                 
-                # Performance metrics
-                total_return = ((data['Close'].iloc[-1] - data['Close'].iloc[0]) / data['Close'].iloc[0]) * 100
-                sp500_total_return = ((sp500_data['Close'].iloc[-1] - sp500_data['Close'].iloc[0]) / sp500_data['Close'].iloc[0]) * 100
-                excess_return = total_return - sp500_total_return
+                metrics_row = {'Ticker': ticker}
                 
-                # Volatility (annualized)
+                # Calculate metrics for each time period
+                for period_name, trading_days in periods.items():
+                    # Check if we have enough data for this period
+                    if len(data) < trading_days:
+                        continue
+                    
+                    # Get data for this period
+                    period_data = data.iloc[-trading_days:]
+                    period_sp500 = sp500_data.iloc[-trading_days:]
+                    
+                    if len(period_sp500) < trading_days * 0.8:  # Need at least 80% of expected data
+                        continue
+                    
+                    # Calculate returns for this period
+                    stock_return = ((period_data['Close'].iloc[-1] - period_data['Close'].iloc[0]) / period_data['Close'].iloc[0]) * 100
+                    sp500_return = ((period_sp500['Close'].iloc[-1] - period_sp500['Close'].iloc[0]) / period_sp500['Close'].iloc[0]) * 100
+                    excess_return = stock_return - sp500_return
+                    
+                    # Add to metrics
+                    metrics_row[f'Total_Return_{period_name}'] = stock_return
+                    metrics_row[f'SP500_Return_{period_name}'] = sp500_return
+                    metrics_row[f'Excess_Return_{period_name}'] = excess_return
+                
+                # Calculate other metrics using full dataset
                 volatility = data['Daily_Return'].std() * np.sqrt(252) * 100
-                sp500_volatility = sp500_data['Daily_Return'].std() * np.sqrt(252) * 100
                 
-                # Sharpe ratio (assuming 3% risk-free rate)
-                risk_free_rate = 3
-                sharpe_ratio = (total_return - risk_free_rate) / volatility if volatility > 0 else 0
+                # Sharpe ratio (using 10Y data if available, otherwise full dataset)
+                if 'Total_Return_10Y' in metrics_row:
+                    risk_free_rate = 3
+                    sharpe_ratio = (metrics_row['Total_Return_10Y'] - risk_free_rate) / volatility if volatility > 0 else 0
+                else:
+                    sharpe_ratio = 0
                 
                 # Maximum drawdown
                 rolling_max = data['Close'].expanding().max()
@@ -154,11 +183,8 @@ class HistoricalPerformanceAnalyzer:
                 else:
                     beta = 1.0
                 
-                performance_metrics.append({
-                    'Ticker': ticker,
-                    'Total_Return_10Y': total_return,
-                    'SP500_Total_Return_10Y': sp500_total_return,
-                    'Excess_Return_10Y': excess_return,
+                # Add general metrics
+                metrics_row.update({
                     'Volatility': volatility,
                     'Sharpe_Ratio': sharpe_ratio,
                     'Max_Drawdown': max_drawdown,
@@ -166,6 +192,10 @@ class HistoricalPerformanceAnalyzer:
                     'Final_Price': data['Close'].iloc[-1],
                     'Initial_Price': data['Close'].iloc[0]
                 })
+                
+                # Only add if we have at least one period's data
+                if any(key.startswith('Total_Return_') for key in metrics_row.keys()):
+                    performance_metrics.append(metrics_row)
                 
             except Exception as e:
                 print(f"Error calculating metrics for {ticker}: {e}")
@@ -217,76 +247,169 @@ class HistoricalPerformanceAnalyzer:
         
         visualizations['cumulative_performance'] = fig1
         
-        # 2. Risk-Return Scatter Plot
-        fig2 = px.scatter(
-            performance_df,
-            x='Volatility',
-            y='Total_Return_10Y',
-            color='Excess_Return_10Y',
-            size='Sharpe_Ratio',
-            hover_data=['Ticker'],
-            title="10-Year Risk-Return Profile: Power Score Stocks",
-            color_continuous_scale='RdYlGn'
-        )
+        # 2. Multi-Period Performance Comparison
+        if all(col in performance_df.columns for col in ['Total_Return_3Y', 'Total_Return_5Y', 'Total_Return_10Y']):
+            # Create multi-period comparison chart
+            fig2 = go.Figure()
+            
+            # Get top 15 stocks for readability
+            top_15_tickers = performance_df.nlargest(15, 'Total_Return_10Y')['Ticker'].tolist()
+            
+            periods = ['3Y', '5Y', '10Y']
+            period_labels = ['3-Year', '5-Year', '10-Year']
+            
+            for i, ticker in enumerate(top_15_tickers):
+                stock_data = performance_df[performance_df['Ticker'] == ticker].iloc[0]
+                returns = [stock_data.get(f'Total_Return_{period}', 0) for period in periods]
+                
+                fig2.add_trace(go.Scatter(
+                    x=period_labels,
+                    y=returns,
+                    mode='lines+markers',
+                    name=ticker,
+                    line=dict(width=2),
+                    marker=dict(size=8)
+                ))
+            
+            # Add S&P 500 benchmark lines
+            sp500_returns = []
+            for period in periods:
+                period_days = {'3Y': 3*252, '5Y': 5*252, '10Y': 10*252}[period]
+                if len(sp500_data) >= period_days:
+                    period_sp500 = sp500_data.iloc[-period_days:]
+                    sp500_ret = ((period_sp500['Close'].iloc[-1] - period_sp500['Close'].iloc[0]) / period_sp500['Close'].iloc[0]) * 100
+                    sp500_returns.append(sp500_ret)
+                else:
+                    sp500_returns.append(0)
+            
+            fig2.add_trace(go.Scatter(
+                x=period_labels,
+                y=sp500_returns,
+                mode='lines+markers',
+                name='S&P 500',
+                line=dict(color='black', width=4, dash='dash'),
+                marker=dict(size=10, symbol='diamond')
+            ))
+            
+            fig2.update_layout(
+                title="Multi-Period Performance Comparison: Top Power Score Stocks vs S&P 500",
+                xaxis_title="Time Period",
+                yaxis_title="Total Return (%)",
+                height=600,
+                hovermode='x unified'
+            )
+            
+            visualizations['multi_period'] = fig2
         
-        # Add S&P 500 benchmark point
-        sp500_return = ((sp500_data['Close'].iloc[-1] - sp500_data['Close'].iloc[0]) / sp500_data['Close'].iloc[0]) * 100
-        sp500_vol = sp500_data['Close'].pct_change().std() * np.sqrt(252) * 100
+        # 3. Risk-Return Scatter Plot (using 10Y data if available)
+        return_col = 'Total_Return_10Y' if 'Total_Return_10Y' in performance_df.columns else 'Total_Return_5Y'
+        if return_col in performance_df.columns:
+            excess_col = return_col.replace('Total_Return_', 'Excess_Return_')
+            
+            fig3 = px.scatter(
+                performance_df,
+                x='Volatility',
+                y=return_col,
+                color=excess_col if excess_col in performance_df.columns else 'Volatility',
+                size='Sharpe_Ratio',
+                hover_data=['Ticker'],
+                title=f"{return_col.replace('_', '-')} Risk-Return Profile: Power Score Stocks",
+                color_continuous_scale='RdYlGn'
+            )
+            
+            # Add S&P 500 benchmark point
+            if return_col == 'Total_Return_10Y':
+                sp500_return = ((sp500_data['Close'].iloc[-1] - sp500_data['Close'].iloc[0]) / sp500_data['Close'].iloc[0]) * 100
+            else:
+                period_days = 5 * 252
+                period_sp500 = sp500_data.iloc[-period_days:]
+                sp500_return = ((period_sp500['Close'].iloc[-1] - period_sp500['Close'].iloc[0]) / period_sp500['Close'].iloc[0]) * 100
+            
+            sp500_vol = sp500_data['Close'].pct_change().std() * np.sqrt(252) * 100
+            
+            fig3.add_trace(go.Scatter(
+                x=[sp500_vol],
+                y=[sp500_return],
+                mode='markers',
+                marker=dict(color='black', size=15, symbol='diamond'),
+                name='S&P 500',
+                showlegend=True
+            ))
+            
+            fig3.update_layout(
+                xaxis_title="Volatility (% annualized)",
+                yaxis_title=f"{return_col.replace('_', '-')} Total Return (%)",
+                height=500
+            )
+            
+            visualizations['risk_return'] = fig3
         
-        fig2.add_trace(go.Scatter(
-            x=[sp500_vol],
-            y=[sp500_return],
-            mode='markers',
-            marker=dict(color='black', size=15, symbol='diamond'),
-            name='S&P 500',
-            showlegend=True
-        ))
+        # 4. Excess Returns Distribution (use best available period)
+        excess_col = None
+        for period in ['10Y', '5Y', '3Y']:
+            if f'Excess_Return_{period}' in performance_df.columns:
+                excess_col = f'Excess_Return_{period}'
+                break
         
-        fig2.update_layout(
-            xaxis_title="Volatility (% annualized)",
-            yaxis_title="10-Year Total Return (%)",
-            height=500
-        )
+        if excess_col:
+            fig4 = px.histogram(
+                performance_df,
+                x=excess_col,
+                nbins=20,
+                title=f"Distribution of {excess_col.replace('_', '-')} Excess Returns vs S&P 500",
+                color_discrete_sequence=['lightblue']
+            )
+            
+            fig4.add_vline(x=0, line_dash="dash", line_color="red", 
+                          annotation_text="S&P 500 Benchmark")
+            
+            fig4.update_layout(
+                xaxis_title="Excess Return vs S&P 500 (%)",
+                yaxis_title="Number of Stocks",
+                height=400
+            )
+            
+            visualizations['excess_returns_dist'] = fig4
         
-        visualizations['risk_return'] = fig2
+        # 5. Top Performers Table (use best available return column for sorting)
+        return_col = None
+        for period in ['Total_Return_10Y', 'Total_Return_5Y', 'Total_Return_3Y']:
+            if period in performance_df.columns:
+                return_col = period
+                break
         
-        # 3. Excess Returns Distribution
-        fig3 = px.histogram(
-            performance_df,
-            x='Excess_Return_10Y',
-            nbins=20,
-            title="Distribution of 10-Year Excess Returns vs S&P 500",
-            color_discrete_sequence=['lightblue']
-        )
+        if return_col:
+            # Select columns that exist
+            table_columns = ['Ticker']
+            for col in ['Total_Return_3Y', 'Total_Return_5Y', 'Total_Return_10Y', 
+                       'Excess_Return_3Y', 'Excess_Return_5Y', 'Excess_Return_10Y',
+                       'Volatility', 'Sharpe_Ratio', 'Max_Drawdown']:
+                if col in performance_df.columns:
+                    table_columns.append(col)
+            
+            top_performers = performance_df.nlargest(20, return_col)[table_columns].round(2)
+            visualizations['top_performers_table'] = top_performers
         
-        fig3.add_vline(x=0, line_dash="dash", line_color="red", 
-                      annotation_text="S&P 500 Benchmark")
+        # 6. Performance Summary Statistics (adaptive to available data)
+        summary_stats = {'Total Stocks Analyzed': len(performance_df)}
         
-        fig3.update_layout(
-            xaxis_title="Excess Return vs S&P 500 (%)",
-            yaxis_title="Number of Stocks",
-            height=400
-        )
+        # Find best available period for statistics
+        for period in ['10Y', '5Y', '3Y']:
+            excess_col = f'Excess_Return_{period}'
+            return_col = f'Total_Return_{period}'
+            
+            if excess_col in performance_df.columns and return_col in performance_df.columns:
+                summary_stats.update({
+                    f'Stocks Outperforming S&P 500 ({period})': len(performance_df[performance_df[excess_col] > 0]),
+                    f'Average Excess Return ({period})': performance_df[excess_col].mean(),
+                    f'Best Performer ({period})': performance_df.loc[performance_df[return_col].idxmax(), 'Ticker'],
+                    f'Best Excess Return ({period})': performance_df[excess_col].max(),
+                    f'Median Return ({period})': performance_df[return_col].median(),
+                })
+                break
         
-        visualizations['excess_returns_dist'] = fig3
-        
-        # 4. Top Performers Table
-        top_performers = performance_df.nlargest(20, 'Total_Return_10Y')[
-            ['Ticker', 'Total_Return_10Y', 'Excess_Return_10Y', 'Volatility', 'Sharpe_Ratio', 'Max_Drawdown']
-        ].round(2)
-        
-        visualizations['top_performers_table'] = top_performers
-        
-        # 5. Performance Summary Statistics
-        summary_stats = {
-            'Total Stocks Analyzed': len(performance_df),
-            'Stocks Outperforming S&P 500': len(performance_df[performance_df['Excess_Return_10Y'] > 0]),
-            'Average Excess Return': performance_df['Excess_Return_10Y'].mean(),
-            'Best Performer': performance_df.loc[performance_df['Total_Return_10Y'].idxmax(), 'Ticker'],
-            'Best Excess Return': performance_df['Excess_Return_10Y'].max(),
-            'Median Return': performance_df['Total_Return_10Y'].median(),
-            'Average Sharpe Ratio': performance_df['Sharpe_Ratio'].mean()
-        }
+        if 'Sharpe_Ratio' in performance_df.columns:
+            summary_stats['Average Sharpe Ratio'] = performance_df['Sharpe_Ratio'].mean()
         
         visualizations['summary_stats'] = summary_stats
         

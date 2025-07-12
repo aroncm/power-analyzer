@@ -25,10 +25,12 @@ col1, col2, col3 = st.columns([2, 1, 1])
 
 with col1:
     st.markdown("""
-    This analysis examines the historical performance of the top 50 Power Score stocks 
-    over the past 10 years compared to the S&P 500 benchmark.
+    This analysis examines the historical performance of the top Power Score stocks 
+    across **multiple time horizons: 3-year, 5-year, and 10-year** periods compared to the S&P 500 benchmark.
     
-    **🎯 Advanced ML Optimization Applied** - Using Branding-focused weights (100%) for stock selection
+    **🎯 Enhanced Multi-Period Analysis** - Using Advanced ML Optimization weights for stock selection
+    
+    **📊 Features:** Multi-period comparison charts, comprehensive performance metrics, and trend analysis across timeframes.
     """)
 
 with col2:
@@ -44,7 +46,7 @@ with col3:
     run_analysis = st.button("🚀 Run Historical Analysis", type="primary")
 
 # Analysis parameters info
-st.info("⚡ This analysis fetches 10 years of daily stock price data and calculates comprehensive performance metrics including returns, volatility, Sharpe ratios, and maximum drawdowns.")
+st.info("⚡ This analysis fetches 10 years of daily stock price data and calculates comprehensive performance metrics across **3-year, 5-year, and 10-year periods** including returns, excess returns vs S&P 500, volatility, Sharpe ratios, and maximum drawdowns.")
 
 if run_analysis:
     with st.spinner(f"Running {top_n}-stock historical performance analysis over 10 years..."):
@@ -76,93 +78,147 @@ if run_analysis:
                 # Display summary statistics
                 st.header("📈 Performance Summary")
                 
-                col1, col2, col3, col4 = st.columns(4)
-                with col1:
-                    st.metric("Stocks Analyzed", summary_stats['Total Stocks Analyzed'])
-                    st.metric("Outperformed S&P 500", summary_stats['Stocks Outperforming S&P 500'])
+                # Determine which period we have data for
+                period_available = None
+                for period in ['10Y', '5Y', '3Y']:
+                    if f'Stocks Outperforming S&P 500 ({period})' in summary_stats:
+                        period_available = period
+                        break
                 
-                with col2:
-                    st.metric("Average Excess Return", f"{summary_stats['Average Excess Return']:.1f}%")
-                    st.metric("Median Return", f"{summary_stats['Median Return']:.1f}%")
-                
-                with col3:
-                    st.metric("Best Performer", summary_stats['Best Performer'])
-                    st.metric("Best Excess Return", f"{summary_stats['Best Excess Return']:.1f}%")
-                
-                with col4:
-                    st.metric("Average Sharpe Ratio", f"{summary_stats['Average Sharpe Ratio']:.2f}")
-                    outperform_rate = (summary_stats['Stocks Outperforming S&P 500'] / summary_stats['Total Stocks Analyzed']) * 100
-                    st.metric("Success Rate", f"{outperform_rate:.1f}%")
+                if period_available:
+                    col1, col2, col3, col4 = st.columns(4)
+                    with col1:
+                        st.metric("Stocks Analyzed", summary_stats['Total Stocks Analyzed'])
+                        st.metric(f"Outperformed S&P 500 ({period_available})", 
+                                summary_stats[f'Stocks Outperforming S&P 500 ({period_available})'])
+                    
+                    with col2:
+                        st.metric(f"Average Excess Return ({period_available})", 
+                                f"{summary_stats[f'Average Excess Return ({period_available})']:.1f}%")
+                        st.metric(f"Median Return ({period_available})", 
+                                f"{summary_stats[f'Median Return ({period_available})']:.1f}%")
+                    
+                    with col3:
+                        st.metric(f"Best Performer ({period_available})", 
+                                summary_stats[f'Best Performer ({period_available})'])
+                        st.metric(f"Best Excess Return ({period_available})", 
+                                f"{summary_stats[f'Best Excess Return ({period_available})']:.1f}%")
+                    
+                    with col4:
+                        if 'Average Sharpe Ratio' in summary_stats:
+                            st.metric("Average Sharpe Ratio", f"{summary_stats['Average Sharpe Ratio']:.2f}")
+                        
+                        outperform_rate = (summary_stats[f'Stocks Outperforming S&P 500 ({period_available})'] / 
+                                         summary_stats['Total Stocks Analyzed']) * 100
+                        st.metric("Success Rate", f"{outperform_rate:.1f}%")
                 
                 # Display visualizations
                 st.header("📊 Performance Visualizations")
                 
                 # Cumulative performance chart
-                st.subheader("10-Year Cumulative Performance")
+                st.subheader("Cumulative Performance Over Time")
                 st.plotly_chart(visualizations['cumulative_performance'], use_container_width=True)
+                
+                # Multi-period comparison if available
+                if 'multi_period' in visualizations:
+                    st.subheader("Multi-Period Performance Comparison (3Y, 5Y, 10Y)")
+                    st.plotly_chart(visualizations['multi_period'], use_container_width=True)
                 
                 col1, col2 = st.columns(2)
                 
                 with col1:
                     # Risk-return scatter
                     st.subheader("Risk vs Return Profile")
-                    st.plotly_chart(visualizations['risk_return'], use_container_width=True)
+                    if 'risk_return' in visualizations:
+                        st.plotly_chart(visualizations['risk_return'], use_container_width=True)
                 
                 with col2:
                     # Excess returns distribution
                     st.subheader("Excess Returns Distribution")
-                    st.plotly_chart(visualizations['excess_returns_dist'], use_container_width=True)
+                    if 'excess_returns_dist' in visualizations:
+                        st.plotly_chart(visualizations['excess_returns_dist'], use_container_width=True)
                 
                 # Top performers table
-                st.header("🏆 Top 20 Performers (10-Year)")
+                st.header("🏆 Top 20 Performers (Multi-Period Analysis)")
+                
+                # Create column config dynamically based on available columns
+                column_config = {
+                    "Ticker": st.column_config.TextColumn("Stock", width="small"),
+                    "Volatility": st.column_config.NumberColumn("Volatility (%)", format="%.1f"),
+                    "Sharpe_Ratio": st.column_config.NumberColumn("Sharpe Ratio", format="%.2f"),
+                    "Max_Drawdown": st.column_config.NumberColumn("Max Drawdown (%)", format="%.1f")
+                }
+                
+                # Add period-specific columns
+                for period in ['3Y', '5Y', '10Y']:
+                    total_col = f"Total_Return_{period}"
+                    excess_col = f"Excess_Return_{period}"
+                    
+                    if total_col in visualizations['top_performers_table'].columns:
+                        column_config[total_col] = st.column_config.NumberColumn(f"{period} Return (%)", format="%.1f")
+                    
+                    if excess_col in visualizations['top_performers_table'].columns:
+                        column_config[excess_col] = st.column_config.NumberColumn(f"{period} Excess (%)", format="%.1f")
+                
                 st.dataframe(
                     visualizations['top_performers_table'],
-                    column_config={
-                        "Ticker": st.column_config.TextColumn("Stock", width="small"),
-                        "Total_Return_10Y": st.column_config.NumberColumn("Total Return (%)", format="%.1f"),
-                        "Excess_Return_10Y": st.column_config.NumberColumn("Excess Return (%)", format="%.1f"),
-                        "Volatility": st.column_config.NumberColumn("Volatility (%)", format="%.1f"),
-                        "Sharpe_Ratio": st.column_config.NumberColumn("Sharpe Ratio", format="%.2f"),
-                        "Max_Drawdown": st.column_config.NumberColumn("Max Drawdown (%)", format="%.1f")
-                    },
+                    column_config=column_config,
                     use_container_width=True
                 )
                 
                 # Key insights
                 st.header("🔍 Key Insights")
                 
-                best_stock = performance_df.loc[performance_df['Total_Return_10Y'].idxmax()]
-                worst_stock = performance_df.loc[performance_df['Total_Return_10Y'].idxmin()]
+                # Find best available return column
+                return_col = None
+                excess_col = None
+                period_label = None
                 
-                col1, col2 = st.columns(2)
+                for period in ['10Y', '5Y', '3Y']:
+                    ret_col = f'Total_Return_{period}'
+                    exc_col = f'Excess_Return_{period}'
+                    if ret_col in performance_df.columns and exc_col in performance_df.columns:
+                        return_col = ret_col
+                        excess_col = exc_col
+                        period_label = period
+                        break
                 
-                with col1:
-                    st.subheader("📈 Power Score Success")
-                    outperformers = len(performance_df[performance_df['Excess_Return_10Y'] > 0])
-                    total = len(performance_df)
-                    success_rate = (outperformers / total) * 100
+                if return_col and excess_col:
+                    best_stock = performance_df.loc[performance_df[return_col].idxmax()]
                     
-                    if success_rate > 60:
-                        st.success(f"**{success_rate:.1f}%** of top Power Score stocks outperformed the S&P 500 over 10 years")
-                    elif success_rate > 45:
-                        st.warning(f"**{success_rate:.1f}%** of top Power Score stocks outperformed the S&P 500")
-                    else:
-                        st.error(f"Only **{success_rate:.1f}%** of top Power Score stocks outperformed the S&P 500")
+                    col1, col2 = st.columns(2)
                     
-                    avg_excess = performance_df['Excess_Return_10Y'].mean()
-                    if avg_excess > 0:
-                        st.write(f"Average excess return: **+{avg_excess:.1f}%** vs S&P 500")
-                    else:
-                        st.write(f"Average excess return: **{avg_excess:.1f}%** vs S&P 500")
-                
-                with col2:
-                    st.subheader("🎯 Performance Highlights")
-                    st.write(f"**Best Performer:** {best_stock['Ticker']} ({best_stock['Total_Return_10Y']:.1f}%)")
-                    st.write(f"**Excess vs S&P 500:** +{best_stock['Excess_Return_10Y']:.1f}%")
-                    st.write(f"**Highest Sharpe Ratio:** {performance_df.loc[performance_df['Sharpe_Ratio'].idxmax(), 'Ticker']} ({performance_df['Sharpe_Ratio'].max():.2f})")
+                    with col1:
+                        st.subheader("📈 Power Score Success")
+                        outperformers = len(performance_df[performance_df[excess_col] > 0])
+                        total = len(performance_df)
+                        success_rate = (outperformers / total) * 100
+                        
+                        if success_rate > 60:
+                            st.success(f"**{success_rate:.1f}%** of top Power Score stocks outperformed the S&P 500 over {period_label}")
+                        elif success_rate > 45:
+                            st.warning(f"**{success_rate:.1f}%** of top Power Score stocks outperformed the S&P 500")
+                        else:
+                            st.error(f"Only **{success_rate:.1f}%** of top Power Score stocks outperformed the S&P 500")
+                        
+                        avg_excess = performance_df[excess_col].mean()
+                        if avg_excess > 0:
+                            st.write(f"Average excess return ({period_label}): **+{avg_excess:.1f}%** vs S&P 500")
+                        else:
+                            st.write(f"Average excess return ({period_label}): **{avg_excess:.1f}%** vs S&P 500")
                     
-                    median_return = performance_df['Total_Return_10Y'].median()
-                    st.write(f"**Median Return:** {median_return:.1f}%")
+                    with col2:
+                        st.subheader("🎯 Performance Highlights")
+                        st.write(f"**Best Performer ({period_label}):** {best_stock['Ticker']} ({best_stock[return_col]:.1f}%)")
+                        st.write(f"**Excess vs S&P 500:** +{best_stock[excess_col]:.1f}%")
+                        
+                        if 'Sharpe_Ratio' in performance_df.columns:
+                            best_sharpe_ticker = performance_df.loc[performance_df['Sharpe_Ratio'].idxmax(), 'Ticker']
+                            best_sharpe_value = performance_df['Sharpe_Ratio'].max()
+                            st.write(f"**Highest Sharpe Ratio:** {best_sharpe_ticker} ({best_sharpe_value:.2f})")
+                        
+                        median_return = performance_df[return_col].median()
+                        st.write(f"**Median Return ({period_label}):** {median_return:.1f}%")
                 
                 # Advanced ML optimization insight
                 if current_info['is_optimized']:

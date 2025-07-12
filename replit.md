@@ -93,15 +93,17 @@ Preferred communication style: Simple, everyday language.
 - **Implementation Date**: July 12, 2025
 
 ### Historical Performance Analysis (`historical_performance_analysis.py`)
-- **Purpose**: Comprehensive 10-year historical performance analysis of top Power Score stocks
+- **Purpose**: Comprehensive multi-period historical performance analysis of top Power Score stocks
 - **Features**:
-  - Analyzes top 50 Power Score stocks vs S&P 500 benchmark over 10 years
-  - Comprehensive performance metrics: returns, volatility, Sharpe ratios, maximum drawdowns
+  - Analyzes top 50 Power Score stocks vs S&P 500 benchmark across 3-year, 5-year, and 10-year periods
+  - Multi-period performance comparison charts showing trends across timeframes
+  - Comprehensive performance metrics: returns, excess returns, volatility, Sharpe ratios, maximum drawdowns
   - Risk-adjusted return analysis with market correlation (Beta)
-  - Interactive visualizations: cumulative performance, risk-return scatter plots
-  - Success rate validation of Power Score methodology
-  - Advanced ML optimization stock selection validation
-- **Implementation Date**: July 12, 2025
+  - Interactive visualizations: cumulative performance, multi-period comparisons, risk-return scatter plots
+  - Period-specific success rate validation and performance statistics
+  - Advanced ML optimization stock selection validation across multiple timeframes
+  - Adaptive analysis that works with available data (handles cases with <10 years of data)
+- **Implementation Date**: July 12, 2025 (Enhanced with multi-period analysis)
 
 ## Data Flow
 
