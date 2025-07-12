@@ -329,15 +329,30 @@ class AdvancedPowerOptimizer:
         best_method = max(results.keys(), key=lambda x: abs(results[x]['correlation']))
         best_result = results[best_method]
         
+        # Clean weights - convert numpy values and round very small numbers to zero
+        cleaned_weights = {}
+        for key, value in best_result['weights'].items():
+            # Convert numpy to float and clean very small values
+            clean_value = float(value)
+            # Round values smaller than 1e-10 to zero
+            if abs(clean_value) < 1e-10:
+                clean_value = 0.0
+            cleaned_weights[key] = clean_value
+        
+        # Ensure weights sum to 1.0
+        total_weight = sum(cleaned_weights.values())
+        if total_weight > 0:
+            cleaned_weights = {k: v/total_weight for k, v in cleaned_weights.items()}
+        
         # Calculate improvement over current system
         current_calculator = weight_manager.get_calculator()
         current_weights_info = weight_manager.get_current_weights_info()
         
         recommendation = {
             'method_name': best_method,
-            'recommended_weights': best_result['weights'],
-            'best_correlation': best_result['correlation'],
-            'r2_score': best_result['r2_score'],
+            'recommended_weights': cleaned_weights,
+            'best_correlation': float(best_result['correlation']),
+            'r2_score': float(best_result['r2_score']),
             'improvement_description': f"Best method: {best_method}",
             'technical_details': {
                 'optimization_method': best_result['method'],

@@ -136,30 +136,55 @@ if run_advanced:
                 # Detailed weight breakdown
                 st.markdown("### ⚖️ Optimized Weight Breakdown")
                 
-                optimal_weights = recommendations['recommended_weights']
+                try:
+                    optimal_weights = recommendations['recommended_weights']
+                    
+                    # Display weights table
+                    weights_df = pd.DataFrame({
+                        'Power Dimension': [key.replace('_', ' ').title() for key in optimal_weights.keys()],
+                        'Advanced Optimized Weight': [f"{value:.1%}" if value > 0.001 else "0.0%" for value in optimal_weights.values()],
+                        'Raw Value': [f"{value:.6f}" for value in optimal_weights.values()]
+                    })
+                    
+                    st.dataframe(weights_df, use_container_width=True)
+                    
+                    # Create weight comparison chart
+                    current_weights = weight_manager.get_current_weights_info()['weights']
+                    
+                    weight_comparison = pd.DataFrame({
+                        'Power Dimension': [key.replace('_', ' ').title() for key in optimal_weights.keys()],
+                        'Current Weights': [current_weights[key] for key in optimal_weights.keys()],
+                        'Advanced Optimized': [float(val) for val in optimal_weights.values()]
+                    })
+                    
+                    # Only show meaningful weights in chart (>0.001)
+                    chart_data = weight_comparison.melt(id_vars='Power Dimension', var_name='Weight System', value_name='Weight')
+                    chart_data = chart_data[chart_data['Weight'] > 0.001]
+                    
+                    if len(chart_data) > 0:
+                        fig_weights = px.bar(
+                            chart_data,
+                            x='Power Dimension',
+                            y='Weight',
+                            color='Weight System',
+                            title="Weight Comparison: Current vs Advanced Optimized (Significant Weights Only)",
+                            barmode='group'
+                        )
+                        fig_weights.update_layout(height=500)
+                        st.plotly_chart(fig_weights, use_container_width=True)
+                    else:
+                        st.warning("All optimized weights are below 0.1% threshold for visualization.")
+                    
+                    # Highlight the key finding
+                    max_weight_key = max(optimal_weights.keys(), key=lambda x: optimal_weights[x])
+                    max_weight_value = optimal_weights[max_weight_key]
+                    
+                    if max_weight_value > 0.9:
+                        st.success(f"🎯 **Key Finding**: {max_weight_key.replace('_', ' ').title()} dominates with {max_weight_value:.1%} weight, suggesting this single factor perfectly predicts stock performance!")
                 
-                # Create weight comparison chart
-                current_weights = weight_manager.get_current_weights_info()['weights']
-                
-                weight_comparison = pd.DataFrame({
-                    'Power Dimension': list(optimal_weights.keys()),
-                    'Current Weights': [current_weights[key] for key in optimal_weights.keys()],
-                    'Advanced Optimized': list(optimal_weights.values())
-                })
-                
-                weight_comparison['Power Dimension'] = weight_comparison['Power Dimension'].str.replace('_', ' ').str.title()
-                
-                fig_weights = px.bar(
-                    weight_comparison.melt(id_vars='Power Dimension', var_name='Weight System', value_name='Weight'),
-                    x='Power Dimension',
-                    y='Weight',
-                    color='Weight System',
-                    title="Weight Comparison: Current vs Advanced Optimized",
-                    barmode='group'
-                )
-                fig_weights.update_layout(height=500)
-                
-                st.plotly_chart(fig_weights, use_container_width=True)
+                except Exception as e:
+                    st.error(f"Error displaying weight breakdown: {str(e)}")
+                    st.write("Raw optimal weights:", optimal_weights)
                 
                 # Technical details
                 with st.expander("🔬 Technical Details"):
