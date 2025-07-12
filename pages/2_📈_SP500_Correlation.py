@@ -9,6 +9,7 @@ from datetime import datetime
 # Add parent directory to path for imports
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from sp500_analysis import run_sp500_correlation_analysis
+from weight_manager import weight_manager
 
 st.set_page_config(
     page_title="S&P 500 Correlation Analysis",
@@ -29,6 +30,13 @@ with col1:
     """)
 
 with col2:
+    # Show current weight status
+    current_info = weight_manager.get_current_weights_info()
+    if current_info['is_optimized']:
+        st.success(f"✅ Using {current_info['source']} weights")
+    else:
+        st.info(f"ℹ️ Using {current_info['source']} weights")
+    
     run_analysis = st.button("🚀 Run S&P 500 Analysis", type="primary")
 
 if run_analysis:
@@ -56,7 +64,12 @@ if run_analysis:
                 status_text.empty()
                 
                 # Display results
-                st.success(f"✅ Analysis completed successfully! Analyzed {len(df)} S&P 500 stocks.")
+                weight_status = "optimized weights" if current_info['is_optimized'] else "original Hamilton weights"
+                st.success(f"✅ Analysis completed successfully! Analyzed {len(df)} S&P 500 stocks using {weight_status}.")
+                
+                # Weight system notification
+                if current_info['is_optimized']:
+                    st.info("📊 This analysis uses the machine learning-optimized weights that emphasize Branding (72.1%) and Process Power (20.0%) for improved predictive accuracy.")
                 
                 # Key metrics
                 st.markdown("## 📊 Key Findings")
