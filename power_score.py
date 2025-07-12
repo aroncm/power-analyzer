@@ -8,17 +8,32 @@ class PowerScoreCalculator:
     Calculator for Hamilton's 7 Powers Framework scores
     """
     
-    def __init__(self):
+    def __init__(self, custom_weights=None):
         # Weights for each power (must sum to 1.0)
-        self.weights = {
-            'scale': 0.15,
-            'network': 0.20,
-            'counter': 0.10,
-            'switching': 0.15,
-            'brand': 0.10,
-            'corner': 0.10,
-            'process': 0.20
-        }
+        if custom_weights:
+            self.weights = custom_weights
+        else:
+            # Original Hamilton Framework weights
+            self.weights = {
+                'scale': 0.15,
+                'network': 0.20,
+                'counter': 0.10,
+                'switching': 0.15,
+                'brand': 0.10,
+                'corner': 0.10,
+                'process': 0.20
+            }
+    
+    def update_weights(self, new_weights):
+        """Update the weights used for power score calculation"""
+        # Validate that weights sum to approximately 1.0
+        total_weight = sum(new_weights.values())
+        if abs(total_weight - 1.0) > 0.01:
+            # Normalize weights if they don't sum to 1
+            normalized_weights = {k: v/total_weight for k, v in new_weights.items()}
+            self.weights = normalized_weights
+        else:
+            self.weights = new_weights.copy()
     
     def calculate_power_score(self, ticker, stock_data):
         """
