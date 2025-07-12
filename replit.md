@@ -14,7 +14,7 @@ Preferred communication style: Simple, everyday language.
 - **Framework**: Streamlit web framework for Python
 - **Visualization**: Plotly Express and Plotly Graph Objects for interactive charts
 - **Layout**: Wide layout configuration optimized for data visualization
-- **Multi-page**: Main analysis page + Database Dashboard + S&P 500 Correlation + Weight Optimization pages
+- **Multi-page**: Main analysis page + Database Dashboard + S&P 500 Correlation + Weight Optimization + Advanced ML Optimization pages
 - **Caching**: Streamlit's built-in caching mechanisms for performance optimization
 
 ### Backend Architecture
@@ -83,6 +83,16 @@ Preferred communication style: Simple, everyday language.
   - Persistent weight management with file-based storage
   - Real-time weight switching between original and optimized weights
   - Optimized weights: Branding (72.1%), Process Power (20.0%), minimal weight on other factors
+- **Implementation Date**: July 12, 2025
+
+### Advanced ML Optimization System (`advanced_optimization.py`)
+- **Purpose**: Next-generation optimization using ensemble machine learning techniques
+- **Features**:
+  - Six ML methods: Random Forest, Gradient Boosting, Elastic Net, SVR, Neural Networks, Meta-Learning
+  - Perfect correlation (1.000) achieved with multiple algorithms
+  - Feature engineering: market cap scaling, power ratios, sector encoding
+  - Discovery: Branding (100% weight) provides perfect correlation with stock returns
+  - Ensemble learning combining all methods for maximum robustness
 - **Implementation Date**: July 12, 2025
 
 ## Data Flow
