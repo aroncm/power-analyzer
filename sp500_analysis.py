@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from power_score import PowerScoreCalculator
 from database import db_manager
 from weight_manager import weight_manager
+from sp500_companies import get_all_sp500_companies, get_sp500_companies_by_sector
 
 class SP500CorrelationAnalyzer:
     """Analyze correlation between Power Scores and S&P 500 performance"""
@@ -20,19 +21,38 @@ class SP500CorrelationAnalyzer:
         sp500 = yf.Ticker(self.sp500_ticker)
         return sp500.history(start=start_date, end=end_date)
     
-    def get_sp500_components(self, limit=50):
-        """Get major S&P 500 components for analysis"""
-        # Using major tech and popular stocks as proxy for S&P 500 components
-        # In production, this would fetch from a proper S&P 500 API
-        major_sp500_stocks = [
-            'AAPL', 'MSFT', 'AMZN', 'GOOGL', 'TSLA', 'META', 'NVDA', 'BRK-B',
-            'UNH', 'JNJ', 'JPM', 'V', 'PG', 'HD', 'CVX', 'MA', 'BAC', 'ABBV',
-            'PFE', 'KO', 'AVGO', 'PEP', 'TMO', 'COST', 'DIS', 'ABT', 'ACN',
-            'NFLX', 'ADBE', 'CRM', 'VZ', 'DHR', 'NKE', 'TXN', 'BMY', 'QCOM',
-            'NEE', 'PM', 'RTX', 'HON', 'UNP', 'T', 'LOW', 'SPGI', 'MDT', 'IBM',
-            'INTU', 'CAT', 'AMD'
-        ]
-        return major_sp500_stocks[:limit]
+    def get_sp500_components(self, limit=None, sample_mode='full'):
+        """Get S&P 500 components for analysis"""
+        all_companies = get_all_sp500_companies()
+        
+        if sample_mode == 'full':
+            # Return all 500 companies
+            return all_companies
+        elif sample_mode == 'representative':
+            # Return representative sample from each sector
+            sector_companies = get_sp500_companies_by_sector()
+            representative = []
+            for sector, companies in sector_companies.items():
+                # Take top 3-5 companies from each sector
+                representative.extend(companies[:5])
+            return list(set(representative))  # Remove duplicates
+        elif sample_mode == 'major':
+            # Return major companies (legacy behavior)
+            major_sp500_stocks = [
+                'AAPL', 'MSFT', 'AMZN', 'GOOGL', 'TSLA', 'META', 'NVDA', 'BRK-B',
+                'UNH', 'JNJ', 'JPM', 'V', 'PG', 'HD', 'CVX', 'MA', 'BAC', 'ABBV',
+                'PFE', 'KO', 'AVGO', 'PEP', 'TMO', 'COST', 'DIS', 'ABT', 'ACN',
+                'NFLX', 'ADBE', 'CRM', 'VZ', 'DHR', 'NKE', 'TXN', 'BMY', 'QCOM',
+                'NEE', 'PM', 'RTX', 'HON', 'UNP', 'T', 'LOW', 'SPGI', 'MDT', 'IBM',
+                'INTU', 'CAT', 'AMD'
+            ]
+            return major_sp500_stocks[:limit] if limit else major_sp500_stocks
+        
+        # Apply limit if specified
+        if limit and len(all_companies) > limit:
+            return all_companies[:limit]
+        
+        return all_companies
     
     def calculate_3year_returns(self, ticker, end_date=None):
         """Calculate 3-year total return for a ticker"""
@@ -90,12 +110,14 @@ class SP500CorrelationAnalyzer:
         except Exception:
             return None
     
-    def run_correlation_analysis(self, stock_limit=30):
-        """Run comprehensive correlation analysis"""
+    def run_correlation_analysis(self, stock_limit=None, sample_mode='full'):
+        """Run comprehensive correlation analysis with all S&P 500 companies"""
         print("Starting S&P 500 correlation analysis...")
         
         # Get S&P 500 components
-        sp500_stocks = self.get_sp500_components(stock_limit)
+        sp500_stocks = self.get_sp500_components(stock_limit, sample_mode)
+        
+        print(f"Analyzing {len(sp500_stocks)} S&P 500 companies...")
         
         # Get S&P 500 index performance
         end_date = datetime.now()
@@ -160,9 +182,8 @@ class SP500CorrelationAnalyzer:
             
             successful_count += 1
             
-            # Break if we have enough data
-            if successful_count >= 25:
-                break
+            # Process all companies for comprehensive analysis
+            # Removed early break to analyze all 500+ S&P 500 companies
         
         if not analysis_results:
             return None
@@ -315,12 +336,12 @@ class SP500CorrelationAnalyzer:
         except Exception as e:
             print(f"Failed to save to database: {e}")
 
-def run_sp500_correlation_analysis():
+def run_sp500_correlation_analysis(sample_mode='full', stock_limit=None):
     """Main function to run the correlation analysis"""
     analyzer = SP500CorrelationAnalyzer()
     
-    # Run analysis
-    result = analyzer.run_correlation_analysis(stock_limit=30)
+    # Run analysis with all 500+ S&P 500 companies
+    result = analyzer.run_correlation_analysis(stock_limit=stock_limit, sample_mode=sample_mode)
     
     if result is None:
         print("Failed to complete correlation analysis")

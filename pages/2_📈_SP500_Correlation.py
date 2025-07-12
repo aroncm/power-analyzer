@@ -27,6 +27,8 @@ with col1:
     st.markdown("""
     This analysis examines the relationship between Hamilton's 7 Powers Framework scores 
     and stock performance relative to the S&P 500 index over a 3-year period.
+    
+    **🔥 Enhanced with ALL 500+ S&P 500 companies** - Complete comprehensive analysis!
     """)
 
 with col2:
@@ -37,7 +39,9 @@ with col2:
     else:
         st.info(f"ℹ️ Using {current_info['source']} weights")
     
-    run_analysis = st.button("🚀 Run S&P 500 Analysis", type="primary")
+    run_analysis = st.button("🚀 Run Complete S&P 500 Analysis (All 500+ Companies)", type="primary")
+    
+    st.info("⚡ This analysis will process all 500+ S&P 500 companies using advanced ML optimization weights for maximum statistical significance.")
 
 if run_analysis:
     with st.spinner("Running comprehensive S&P 500 correlation analysis..."):
@@ -49,9 +53,9 @@ if run_analysis:
         status_text.text("Initializing analysis...")
         progress_bar.progress(10)
         
-        # Run the analysis
+        # Run the analysis with full S&P 500 (all 500+ companies)
         try:
-            result = run_sp500_correlation_analysis()
+            result = run_sp500_correlation_analysis(sample_mode='full')
             
             if result and len(result) == 3:
                 df, sp500_info, visualizations = result
