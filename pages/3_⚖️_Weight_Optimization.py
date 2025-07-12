@@ -7,6 +7,7 @@ import os
 # Add parent directory to path for imports
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from optimize_weights import run_weight_optimization_analysis
+from weight_manager import weight_manager
 
 st.set_page_config(
     page_title="Weight Optimization",
@@ -27,6 +28,13 @@ with col1:
     """)
 
 with col2:
+    # Show current weight status
+    current_info = weight_manager.get_current_weights_info()
+    if current_info['is_optimized']:
+        st.success(f"✅ {current_info['source']}")
+    else:
+        st.info(f"ℹ️ {current_info['source']}")
+    
     run_optimization = st.button("🚀 Optimize Weights", type="primary")
 
 if run_optimization:
@@ -205,14 +213,29 @@ if run_optimization:
                 if option == "Apply optimized weights to new analyses":
                     st.info("💡 The optimized weights will be used for all future power score calculations.")
                     
-                    if st.button("✅ Apply Optimized Weights"):
-                        # Update the PowerScoreCalculator weights
-                        try:
-                            # This would update the actual calculator
-                            st.success("🎉 Optimized weights have been applied to the Power Score Calculator!")
-                            st.balloons()
-                        except Exception as e:
-                            st.error(f"Failed to apply weights: {e}")
+                    # Show current status
+                    current_info = weight_manager.get_current_weights_info()
+                    if current_info['is_optimized']:
+                        st.warning("⚠️ Optimized weights are already active!")
+                        
+                        if st.button("🔄 Reset to Original Weights"):
+                            if weight_manager.reset_to_defaults():
+                                st.success("✅ Reset to original Hamilton framework weights!")
+                                st.rerun()
+                            else:
+                                st.error("❌ Failed to reset weights")
+                    else:
+                        if st.button("✅ Apply Optimized Weights"):
+                            try:
+                                success = weight_manager.apply_optimized_weights(optimal_weights)
+                                if success:
+                                    st.success("🎉 Optimized weights have been applied! All future analyses will use the new weights.")
+                                    st.balloons()
+                                    st.rerun()
+                                else:
+                                    st.error("❌ Failed to save optimized weights")
+                            except Exception as e:
+                                st.error(f"❌ Failed to apply weights: {e}")
                 
                 elif option == "Create hybrid weights (blend current + optimized)":
                     blend_ratio = st.slider("Optimization blend ratio", 0.0, 1.0, 0.5, 0.1)

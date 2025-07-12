@@ -6,12 +6,13 @@ import plotly.graph_objects as go
 from datetime import datetime, timedelta
 from power_score import PowerScoreCalculator
 from database import db_manager
+from weight_manager import weight_manager
 
 class SP500CorrelationAnalyzer:
     """Analyze correlation between Power Scores and S&P 500 performance"""
     
     def __init__(self):
-        self.calculator = PowerScoreCalculator()
+        self.calculator = weight_manager.get_calculator()
         self.sp500_ticker = '^GSPC'
         
     def get_sp500_data(self, start_date, end_date):

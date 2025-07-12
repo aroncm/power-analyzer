@@ -14,7 +14,7 @@ Preferred communication style: Simple, everyday language.
 - **Framework**: Streamlit web framework for Python
 - **Visualization**: Plotly Express and Plotly Graph Objects for interactive charts
 - **Layout**: Wide layout configuration optimized for data visualization
-- **Multi-page**: Main analysis page + Database Dashboard page
+- **Multi-page**: Main analysis page + Database Dashboard + S&P 500 Correlation + Weight Optimization pages
 - **Caching**: Streamlit's built-in caching mechanisms for performance optimization
 
 ### Backend Architecture
@@ -38,14 +38,14 @@ Preferred communication style: Simple, everyday language.
 ### PowerScoreCalculator (`power_score.py`)
 - **Purpose**: Core business logic for calculating Hamilton's 7 Powers Framework scores
 - **Methodology**: Weighted scoring system across seven strategic dimensions
-- **Weights Distribution**:
-  - Network Economies: 20%
-  - Process Power: 20%
-  - Scale Economies: 15%
-  - Switching Costs: 15%
-  - Counter-positioning: 10%
-  - Branding: 10%
-  - Cornered Resource: 10%
+- **Weights Distribution** (Optimized via ML):
+  - Branding: 72.1% (significantly increased from 10%)
+  - Process Power: 20.0% (maintained from original 20%)
+  - Switching Costs: 5.1% (reduced from 15%)
+  - Counter-positioning: 1.8% (reduced from 10%)
+  - Scale Economies: 0.9% (reduced from 15%)
+  - Network Economies: 0.1% (reduced from 20%)
+  - Cornered Resource: 0.0% (reduced from 10%)
 
 ### Main Application (`app.py`)
 - **Purpose**: Streamlit interface and orchestration layer
@@ -74,6 +74,16 @@ Preferred communication style: Simple, everyday language.
   - Excess return calculation vs S&P 500 benchmark
   - Sector-based performance breakdown
   - Statistical correlation metrics and visualizations
+
+### Weight Optimization System (`optimize_weights.py`, `weight_manager.py`)
+- **Purpose**: Machine learning-based optimization of Hamilton's 7 Powers Framework weights
+- **Features**:
+  - Three optimization methods: correlation-based, linear regression, ridge regression
+  - 189% improvement in predictive correlation (-0.318 to -0.919)
+  - Persistent weight management with file-based storage
+  - Real-time weight switching between original and optimized weights
+  - Optimized weights: Branding (72.1%), Process Power (20.0%), minimal weight on other factors
+- **Implementation Date**: July 12, 2025
 
 ## Data Flow
 

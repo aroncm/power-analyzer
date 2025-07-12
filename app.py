@@ -8,6 +8,7 @@ import yfinance as yf
 from datetime import datetime, timedelta
 import warnings
 from database import db_manager
+from weight_manager import weight_manager
 warnings.filterwarnings('ignore')
 
 # Initialize database on app start
@@ -23,12 +24,21 @@ st.set_page_config(
     layout="wide"
 )
 
-# Initialize the calculator
-@st.cache_resource
+# Initialize the calculator with weight manager
 def get_calculator():
-    return PowerScoreCalculator()
+    return weight_manager.get_calculator()
 
 calculator = get_calculator()
+
+# Display current weight status in sidebar
+current_weights_info = weight_manager.get_current_weights_info()
+if current_weights_info['is_optimized']:
+    st.sidebar.success(f"✅ Using {current_weights_info['source']} weights")
+    with st.sidebar.expander("View Current Weights"):
+        for key, value in current_weights_info['weights'].items():
+            st.write(f"**{key.title()}**: {value:.1%}")
+else:
+    st.sidebar.info(f"ℹ️ Using {current_weights_info['source']} weights")
 
 # Cache data fetching
 @st.cache_data(ttl=3600)
