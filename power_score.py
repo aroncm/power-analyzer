@@ -84,15 +84,32 @@ class PowerScoreCalculator:
         corner_score = scores['Cornered_Resource']
         process_score = scores['Process_Power']
         
-        # Calculate composite score
+        # Calculate composite score using flexible key mapping
+        weight_keys = {
+            'scale': ['scale', 'scale_economies'],
+            'network': ['network', 'network_economies'], 
+            'counter': ['counter', 'counter_positioning'],
+            'switching': ['switching', 'switching_costs'],
+            'brand': ['brand', 'branding'],
+            'corner': ['corner', 'cornered_resource'],
+            'process': ['process', 'process_power']
+        }
+        
+        # Get weights using flexible key matching
+        def get_weight(component):
+            for key in weight_keys[component]:
+                if key in self.weights:
+                    return self.weights[key]
+            return 0.0  # Default if not found
+        
         composite_score = (
-            (scale_score / 5) * self.weights['scale'] +
-            (network_score / 5) * self.weights['network'] +
-            (counter_score / 5) * self.weights['counter'] +
-            (switching_score / 5) * self.weights['switching'] +
-            (brand_score / 5) * self.weights['brand'] +
-            (corner_score / 5) * self.weights['corner'] +
-            (process_score / 5) * self.weights['process']
+            (scale_score / 5) * get_weight('scale') +
+            (network_score / 5) * get_weight('network') +
+            (counter_score / 5) * get_weight('counter') +
+            (switching_score / 5) * get_weight('switching') +
+            (brand_score / 5) * get_weight('brand') +
+            (corner_score / 5) * get_weight('corner') +
+            (process_score / 5) * get_weight('process')
         )
         
         # Apply penalty for zero scores

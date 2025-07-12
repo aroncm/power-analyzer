@@ -1,9 +1,9 @@
 {
-  "scale": 0.009191894126984972,
-  "network": 0.0008412285687437704,
-  "counter": 0.01840793337980619,
-  "switching": 0.05101216115773215,
-  "brand": 0.7210253691637906,
-  "corner": 0.0,
-  "process": 0.1995214136029424
+  "scale_economies": 0.0,
+  "network_economies": 0.0,
+  "counter_positioning": 0.0,
+  "switching_costs": 0.0,
+  "branding": 1.0,
+  "cornered_resource": 0.0,
+  "process_power": 0.0
 }
