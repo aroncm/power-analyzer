@@ -54,6 +54,26 @@ Preferred communication style: Simple, everyday language.
   - Interactive visualizations
   - Performance caching (1-hour TTL)
   - Multi-ticker analysis capability
+  - Database integration with automatic result storage
+  - Historical analysis tracking and trending
+
+### Database Manager (`database.py`)
+- **Purpose**: PostgreSQL database operations and data persistence
+- **Features**:
+  - Analysis result storage with timestamps
+  - User query logging and analytics
+  - Stock data caching to reduce API calls
+  - Historical trend analysis
+  - Statistical reporting and insights
+
+### S&P 500 Correlation Analysis (`sp500_analysis.py`)
+- **Purpose**: Comprehensive analysis of Power Scores vs S&P 500 performance
+- **Features**:
+  - Large-scale analysis of 25-30 major S&P 500 components
+  - 3-year historical performance correlation analysis
+  - Excess return calculation vs S&P 500 benchmark
+  - Sector-based performance breakdown
+  - Statistical correlation metrics and visualizations
 
 ## Data Flow
 
