@@ -55,6 +55,20 @@ class PowerScoreCalculator:
             'Process_Power': process_score
         }
         
+        # Ensure all scores are valid numbers
+        for key, score in scores.items():
+            if pd.isna(score) or not np.isfinite(score):
+                scores[key] = 1  # Default to low score if invalid
+        
+        # Recalculate individual scores after validation
+        scale_score = scores['Scale_Economies']
+        network_score = scores['Network_Economies']
+        counter_score = scores['Counter_Positioning']
+        switching_score = scores['Switching_Costs']
+        brand_score = scores['Branding']
+        corner_score = scores['Cornered_Resource']
+        process_score = scores['Process_Power']
+        
         # Calculate composite score
         composite_score = (
             (scale_score / 5) * self.weights['scale'] +
@@ -172,11 +186,13 @@ class PowerScoreCalculator:
                             total_revenue = financials.loc['Total Revenue', latest_col]
                         
                         if rd_expenses is not None and total_revenue is not None and total_revenue != 0:
-                            rd_ratio = abs(rd_expenses) / total_revenue
+                            # Ensure we have valid numbers
+                            if pd.notna(rd_expenses) and pd.notna(total_revenue):
+                                rd_ratio = abs(float(rd_expenses)) / float(total_revenue)
                 except:
                     pass
             
-            if rd_ratio is None:
+            if rd_ratio is None or pd.isna(rd_ratio):
                 # Default based on sector
                 sector = info.get('sector', '').lower()
                 if 'technology' in sector or 'healthcare' in sector:
